@@ -1,5 +1,10 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.50 — 2026-12-02
+
+- **nsigilli match**: la riga deve *cominciare* con
+  `I sigilli cedono su ogni cumulo` (non basta contenerla in mezzo).
+
 ## 1.16.49 — 2026-12-02
 
 - **nsigilli**: quando compare `I sigilli cedono su ogni cumulo`, manda

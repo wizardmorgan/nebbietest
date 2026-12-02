@@ -9,7 +9,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.49"
+local PKG_VER = "1.16.50"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -14264,11 +14264,14 @@ function NebbieDash.sigilliGtMessage()  -- pragma: allowlist secret
   return t
 end
 
+-- La riga (dopo strip colori) DEVE COMINCIARE con la frase; non basta
+-- che la contenga in mezzo.
 function NebbieDash.isSigilliGtLine(text)  -- pragma: allowlist secret
   text = NebbieDash.stripColors(text or "")  -- pragma: allowlist secret
-  text = text:match("^%s*(.-)%s*$") or ""
+  -- Solo trim spazi iniziali (prompt/padding); la frase resta in testa.
+  text = text:match("^%s*(.*)$") or ""
   local phrase = NebbieDash.SIGILLI_GT_PHRASE or "I sigilli cedono su ogni cumulo"  -- pragma: allowlist secret
-  return text:find(phrase, 1, true) ~= nil
+  return text:sub(1, #phrase) == phrase
 end
 
 function NebbieDash.sigilliGtCanFire()  -- pragma: allowlist secret

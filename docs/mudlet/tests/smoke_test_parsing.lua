@@ -3086,10 +3086,14 @@ do
       and type(NebbieDash.cmdSigilliGt) == "function")  -- pragma: allowlist secret
   check("sigilli: match frase",
     NebbieDash.isSigilliGtLine("I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
+  check("sigilli: match con coda",
+    NebbieDash.isSigilliGtLine("I sigilli cedono su ogni cumulo.") == true)  -- pragma: allowlist secret
   check("sigilli: match strip colori",
     NebbieDash.isSigilliGtLine("$c0015I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
-  check("sigilli: match spazi",
-    NebbieDash.isSigilliGtLine("  I sigilli cedono su ogni cumulo  ") == true)  -- pragma: allowlist secret
+  check("sigilli: match spazi iniziali",
+    NebbieDash.isSigilliGtLine("  I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
+  check("sigilli: no match in mezzo",
+    NebbieDash.isSigilliGtLine("Guarda: I sigilli cedono su ogni cumulo") == false)  -- pragma: allowlist secret
   check("sigilli: no match altra riga",
     NebbieDash.isSigilliGtLine("I sigilli restano intatti") == false)  -- pragma: allowlist secret
   NebbieDash.sigilliGt = true  -- pragma: allowlist secret

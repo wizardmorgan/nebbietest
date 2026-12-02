@@ -538,8 +538,8 @@ gia' lo manda) cosi' il capo viene memorizzato.
 
 ## Sigilli → gt — da 1.16.49
 
-Quando compare la riga `I sigilli cedono su ogni cumulo`, il client manda da solo
-`gt <testo>` al gruppo. Preferenze `sigilli_gt = on` e `sigilli_gt_text`
+Quando una riga *comincia* con `I sigilli cedono su ogni cumulo`, il client manda
+da solo `gt <testo>` al gruppo. Preferenze `sigilli_gt = on` e `sigilli_gt_text`
 (default `sigilli cedono!`).
 
 ```
