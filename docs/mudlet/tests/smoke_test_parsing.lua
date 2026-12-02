@@ -3078,6 +3078,35 @@ do
   NebbieDash.groupFollow = true
 end
 
+-- Sigilli → gt: frase zona → gt <testo>.
+do
+  check("sigilli: helpers",
+    type(NebbieDash.isSigilliGtLine) == "function"  -- pragma: allowlist secret
+      and type(NebbieDash.sigilliGtSend) == "function"  -- pragma: allowlist secret
+      and type(NebbieDash.cmdSigilliGt) == "function")  -- pragma: allowlist secret
+  check("sigilli: match frase",
+    NebbieDash.isSigilliGtLine("I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
+  check("sigilli: match strip colori",
+    NebbieDash.isSigilliGtLine("$c0015I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
+  check("sigilli: match spazi",
+    NebbieDash.isSigilliGtLine("  I sigilli cedono su ogni cumulo  ") == true)  -- pragma: allowlist secret
+  check("sigilli: no match altra riga",
+    NebbieDash.isSigilliGtLine("I sigilli restano intatti") == false)  -- pragma: allowlist secret
+  NebbieDash.sigilliGt = true  -- pragma: allowlist secret
+  NebbieDash.sigilliGtText = "avanti tutti"  -- pragma: allowlist secret
+  NebbieDash._sigilliGtAt = nil  -- pragma: allowlist secret
+  check("sigilli: canFire ok", NebbieDash.sigilliGtCanFire() == true)  -- pragma: allowlist secret
+  NebbieDash.sigilliGt = false  -- pragma: allowlist secret
+  check("sigilli: canFire off", NebbieDash.sigilliGtCanFire() == false)  -- pragma: allowlist secret
+  NebbieDash.sigilliGt = true  -- pragma: allowlist secret
+  NebbieDash.sigilliGtText = ""  -- pragma: allowlist secret
+  NebbieDash.prefs = NebbieDash.prefs or {}  -- pragma: allowlist secret
+  NebbieDash.prefs.sigilli_gt_text = ""  -- pragma: allowlist secret
+  check("sigilli: canFire senza testo", NebbieDash.sigilliGtCanFire() == false)  -- pragma: allowlist secret
+  NebbieDash.sigilliGtText = "sigilli cedono!"  -- pragma: allowlist secret
+  NebbieDash.prefs.sigilli_gt_text = "sigilli cedono!"  -- pragma: allowlist secret
+end
+
 
 -- Font dashboard (nfont) in preferenze font_size.
 do

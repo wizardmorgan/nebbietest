@@ -155,6 +155,7 @@ quando si aggiunge un alias.
 | `ngoldalert [on\|off\|status]` | Allarme se `G:` scende senza spesa volontaria. |
 | `ngroupfollow [on\|off\|status\|refresh]` | Segui il capo (`Head of group`) in portal/pool. |
 | `nloot` | Prende monete dal cadavere (`corp` / `pile`). |
+| `nsigilli [on\|off\|status\|set …]` | `gt` automatico su `I sigilli cedono su ogni cumulo`. |
 | `nsplit <n>` | Split manuale col gruppo. |
 
 ### Fame, sete e automatici
@@ -534,6 +535,18 @@ Quando il capo entra in un portale o in una piscina, il client invia da solo:
 
 Se sei tu il capo, non parte. Digita `group` almeno una volta (o aspetta l'autosplit che
 gia' lo manda) cosi' il capo viene memorizzato.
+
+## Sigilli → gt — da 1.16.49
+
+Quando compare la riga `I sigilli cedono su ogni cumulo`, il client manda da solo
+`gt <testo>` al gruppo. Preferenze `sigilli_gt = on` e `sigilli_gt_text`
+(default `sigilli cedono!`).
+
+```
+nsigilli                 # stato
+nsigilli on|off
+nsigilli set avanti tutti   # testo ASCII da mandare con gt
+```
 
 ## Rialzarsi e recupero arma automatici
 

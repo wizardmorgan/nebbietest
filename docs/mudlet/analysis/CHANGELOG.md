@@ -1,5 +1,12 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.49 — 2026-12-02
+
+- **nsigilli**: quando compare `I sigilli cedono su ogni cumulo`, manda
+  `gt <testo>` al gruppo. Prefs `sigilli_gt` (default on) e
+  `sigilli_gt_text` (default `sigilli cedono!`). Comando
+  `nsigilli [on|off|status|set <testo>]`.
+
 ## 1.16.48 — 2026-11-24
 
 - **ngroupfollow**: segue il capo gruppo in portal/pool. Il capo e' chi
