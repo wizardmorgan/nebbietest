@@ -9,7 +9,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.50"
+local PKG_VER = "1.16.51"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -13882,7 +13882,11 @@ end
 
 function NebbieDash.cmdReinstallTriggers()
   NebbieDash.installTriggers()
-  cecho("<green>[NebbieDash] Trigger reinstallati (" .. (NebbieDash.version or "?") .. ").\n")
+  if type(NebbieDash.installSigilliAliases) == "function" then  -- pragma: allowlist secret
+    NebbieDash.installSigilliAliases()  -- pragma: allowlist secret
+  end
+  cecho("<green>[NebbieDash] Trigger (e alias nsigilli) reinstallati ("  -- pragma: allowlist secret
+    .. (NebbieDash.version or "?") .. ").\n")  -- pragma: allowlist secret
 end
 
 -- Mudlet non elimina i Key del package quando cambiano nome (es. 1.15.47 num/nav → 1.15.48).
@@ -14310,7 +14314,7 @@ function NebbieDash.cmdSigilliGt(argStr)  -- pragma: allowlist secret
       "<green>[NebbieDash] Sigilli gt: <white>%s<green> testo=<white>%s\n",  -- pragma: allowlist secret
       NebbieDash.sigilliGtEnabled() and "on" or "off",  -- pragma: allowlist secret
       NebbieDash.sigilliGtMessage()))  -- pragma: allowlist secret
-    cecho("<grey>  Trigger: \"" .. (NebbieDash.SIGILLI_GT_PHRASE or "") ..  -- pragma: allowlist secret
+    cecho("<grey>  Trigger: riga che comincia con \"" .. (NebbieDash.SIGILLI_GT_PHRASE or "") ..  -- pragma: allowlist secret
       "\" → gt <testo>. Prefs sigilli_gt / sigilli_gt_text.\n")
     return
   end
@@ -14354,6 +14358,30 @@ function NebbieDash.cmdSigilliGt(argStr)  -- pragma: allowlist secret
     return
   end
   cecho("<orange>[NebbieDash] Uso: nsigilli [on|off|status|set <testo>]\n")  -- pragma: allowlist secret
+end
+
+-- Alias runtime: dopo npackageupdate Mudlet a volte aggiorna lo script ma
+-- non crea i nuovi Alias XML → `nsigilli` finisce al MUD senza risposta.
+-- Rimuove gli alias package omonimi e li rimonta con tempAlias a ogni boot.
+function NebbieDash.teardownSigilliAliases()  -- pragma: allowlist secret
+  for _, id in ipairs(NebbieDash._sigilliAliasIds or {}) do  -- pragma: allowlist secret
+    if id then pcall(function() killAlias(id) end) end
+  end
+  NebbieDash._sigilliAliasIds = {}  -- pragma: allowlist secret
+  if type(killAlias) == "function" then
+    pcall(function() killAlias("nebbie-dash-sigilli") end)  -- pragma: allowlist secret
+    pcall(function() killAlias("nebbie-dash-sigilli-args") end)  -- pragma: allowlist secret
+  end
+end
+
+function NebbieDash.installSigilliAliases()  -- pragma: allowlist secret
+  NebbieDash.teardownSigilliAliases()  -- pragma: allowlist secret
+  if type(tempAlias) ~= "function" then return end
+  NebbieDash._sigilliAliasIds = {}  -- pragma: allowlist secret
+  local id1 = tempAlias([[^nsigilli%s*$]], [[NebbieDash.cmdSigilliGt("")]])  -- pragma: allowlist secret
+  local id2 = tempAlias([[^nsigilli%s+(.+)$]], [[NebbieDash.cmdSigilliGt(matches[2])]])  -- pragma: allowlist secret
+  if id1 then table.insert(NebbieDash._sigilliAliasIds, id1) end  -- pragma: allowlist secret
+  if id2 then table.insert(NebbieDash._sigilliAliasIds, id2) end  -- pragma: allowlist secret
 end
 
 function NebbieDash.cmdSplit(argStr)
@@ -15901,6 +15929,9 @@ function NebbieDash.boot(forceAnnounce)
   NebbieDash.loadBatchCommands()
   NebbieDash.loadBatchItems()
   NebbieDash.installTriggers()
+  if type(NebbieDash.installSigilliAliases) == "function" then  -- pragma: allowlist secret
+    NebbieDash.installSigilliAliases()  -- pragma: allowlist secret
+  end
   NebbieDash.purgeLegacyKeypadKeys(true)
   if NebbieDash._upgradeFromVer then
     NebbieDash.teardownGui()

@@ -548,6 +548,9 @@ nsigilli on|off
 nsigilli set avanti tutti   # testo ASCII da mandare con gt
 ```
 
+Se `nsigilli` non risponde (comando che "sparisce" al MUD): `npackageupdate`
+poi, se serve, `ntriggers` (rimonta anche l'alias).
+
 ## Rialzarsi e recupero arma automatici
 
 Se cadi a terra (riconosciuto dal messaggio del gioco `Inciampi e cadi per terra.`), il pacchetto

@@ -3083,7 +3083,8 @@ do
   check("sigilli: helpers",
     type(NebbieDash.isSigilliGtLine) == "function"  -- pragma: allowlist secret
       and type(NebbieDash.sigilliGtSend) == "function"  -- pragma: allowlist secret
-      and type(NebbieDash.cmdSigilliGt) == "function")  -- pragma: allowlist secret
+      and type(NebbieDash.cmdSigilliGt) == "function"  -- pragma: allowlist secret
+      and type(NebbieDash.installSigilliAliases) == "function")  -- pragma: allowlist secret
   check("sigilli: match frase",
     NebbieDash.isSigilliGtLine("I sigilli cedono su ogni cumulo") == true)  -- pragma: allowlist secret
   check("sigilli: match con coda",

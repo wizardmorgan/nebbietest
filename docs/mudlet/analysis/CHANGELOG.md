@@ -1,5 +1,11 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.51 — 2026-12-03
+
+- **nsigilli alias a runtime**: dopo `npackageupdate` Mudlet a volte non
+  crea i nuovi Alias XML e il comando finiva al MUD senza risposta. Ora
+  `boot` / `ntriggers` rimontano `nsigilli` con `tempAlias`.
+
 ## 1.16.50 — 2026-12-02
 
 - **nsigilli match**: la riga deve *cominciare* con
