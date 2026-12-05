@@ -987,11 +987,13 @@ esplicito** (il gioco fa l'abbreviazione del nome spell tra apici, vedi `src/spe
 | `c word of r` | `cast 'word of r' NomiyaMaki` |
 | `r word of recall` | `recall 'word of recall' NomiyaMaki` (se `nclass r`) |
 
-**Regole sintassi `c`/`r`/`m`**:
+**Regole sintassi `c`/`r`/`m`** (da 1.16.52):
 
-- **Una parola** o **tre o più parole** (senza bersaglio separato): tutto è il nome spell, bersaglio = PG attivo.
-- **Esattamente due parole**: prima = spell, seconda = bersaglio (`c heal bob`).
-- **Spell multi-parola su altri**: definisci uno **shortcut** (sotto) e usa `wor bob`, oppure due token se la spell è una sola parola.
+- Il client spezza **spell / bersaglio** col prefisso più lungo che matcha un
+  nome spell del server (stessa idea del MUD tra apici).
+- Esempi: `c heal` → self; `c heal bob` → bob; `c know monster` → self;
+  `c know monster bob` → bob; `c word of r` → self; `c word of recall bob` → bob.
+- Shortcut (`wor bob`) restano utili come abbreviazione personalizzata.
 
 Non usiamo più virgola né stacco automatico dell'ultima parola sul nome del tuo PG. Senza PG attivo
 (dopo riconnessione, prima del prompt) **non viene inviato nulla** — attendi il prompt o `nchar`.

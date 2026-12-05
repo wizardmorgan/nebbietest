@@ -15,7 +15,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.51"
+local PKG_VER = "1.16.52"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -1852,19 +1852,362 @@ function NebbieDash.sendCastSpell(spellName, target, prefixOverride)
   return true
 end
 
--- c/r/m <spell> [bersaglio] — bersaglio con spazio; se omesso = PG attivo.
--- Con esattamente DUE parole totali: prima=spell, seconda=bersaglio (es. c heal bob).
--- Con una parola o tre+ parole: tutto il testo e' il nome spell, bersaglio=PG attivo
--- (per multi-parola + altri usa shortcut: wor bob).
+-- Nomi spell/skill dal server (analysis/MUD-SPELL-SKILL-LIST.md).
+-- Usati da parseQuickCastArgument per non spezzare "know monster" ecc.
+NebbieDash.SPELL_NAMES = {  -- pragma: allowlist secret
+  'armor',
+  'teleport',
+  'bless',
+  'blindness',
+  'burning hands',
+  'call lightning',
+  'charm person',
+  'chill touch',
+  'clone',
+  'colour spray',
+  'control weather',
+  'create food',
+  'create water',
+  'cure blind',
+  'cure critic',
+  'cure light',
+  'curse',
+  'detect evil',
+  'detect invisibility',
+  'detect magic',
+  'detect poison',
+  'dispel evil',
+  'earthquake',
+  'enchant weapon',
+  'energy drain',
+  'fireball',
+  'harm',
+  'heal',
+  'invisibility',
+  'lightning bolt',
+  'locate object',
+  'magic missile',
+  'poison',
+  'protection from evil',
+  'remove curse',
+  'sanctuary',
+  'shocking grasp',
+  'sleep',
+  'strength',
+  'summon',
+  'ventriloquate',
+  'word of recall',
+  'remove poison',
+  'sense life',
+  'sneak',
+  'hide',
+  'steal',
+  'backstab',
+  'pick',
+  'kick',
+  'bash',
+  'rescue',
+  'identify',
+  'infravision',
+  'cause light',
+  'cause critical',
+  'flamestrike',
+  'dispel good',
+  'weakness',
+  'dispel magic',
+  'knock',
+  'know alignment',
+  'animate dead',
+  'paralyze',
+  'remove paralysis',
+  'fear',
+  'acid blast',
+  'water breath',
+  'fly',
+  'cone of cold',
+  'meteor swarm',
+  'ice storm',
+  'shield',
+  'monsum one',
+  'monsum two',
+  'monsum three',
+  'monsum four',
+  'monsum five',
+  'monsum six',
+  'monsum seven',
+  'fireshield',
+  'charm monster',
+  'cure serious',
+  'cause serious',
+  'refresh',
+  'second wind',
+  'turn',
+  'succor',
+  'create light',
+  'continual light',
+  'calm',
+  'stone skin',
+  'conjure elemental',
+  'true sight',
+  'minor creation',
+  'faerie fire',
+  'faerie fog',
+  'cacaodemon',
+  'polymorph self',
+  'mana',
+  'astral walk',
+  'resurrection',
+  'heroes feast',
+  'group fly',
+  'breath',
+  'web',
+  'minor track',
+  'major track',
+  'golem',
+  'find familiar',
+  'changestaff',
+  'holy word',
+  'unholy word',
+  'power word kill',
+  'power word blind',
+  'chain lightning',
+  'scare',
+  'aid',
+  'command',
+  'change form',
+  'feeblemind',
+  'shillelagh',
+  'goodberry',
+  'elemental blade',
+  'animal growth',
+  'insect growth',
+  'creeping death',
+  'commune',
+  'animal summon one',
+  'animal summon two',
+  'animal summon three',
+  'fire servant',
+  'earth servant',
+  'water servant',
+  'wind servant',
+  'reincarnate',
+  'charm vegetable',
+  'vegetable growth',
+  'tree',
+  'animate rock',
+  'tree travel',
+  'travelling',
+  'animal friendship',
+  'invis to animals',
+  'slow poison',
+  'entangle',
+  'snare',
+  'gust of wind',
+  'barkskin',
+  'sunray',
+  'warp weapon',
+  'heat stuff',
+  'find traps',
+  'firestorm',
+  'haste',
+  'slowness',
+  'dust devil',
+  'know monster',
+  'transport via plant',
+  'speak with plants',
+  'silence',
+  'sending',
+  'teleport without error',
+  'portal',
+  'dragon ride',
+  'mount',
+  'minor heal',
+  'mantra',
+  'first aid',
+  'sign language',
+  'riding',
+  'switch opponents',
+  'dodge',
+  'remove trap',
+  'retreat',
+  'quivering palm',
+  'safe fall',
+  'feign death',
+  'hunt',
+  'find trap',
+  'spring leap',
+  'disarm',
+  'read magic',
+  'evaluate',
+  'spy',
+  'doorbash',
+  'swim',
+  'necromancy',
+  'vegetable lore',
+  'demonology',
+  'animal lore',
+  'reptile lore',
+  'people lore',
+  'giant lore',
+  'other lore',
+  'disguise',
+  'climb',
+  'finger',
+  'geyser',
+  'mirror images',
+  'tspy',
+  'eavesdrop',
+  'parry',
+  'miner',
+  'green slime',
+  'berserk',
+  'tan',
+  'avoid back attack',
+  'find food',
+  'find water',
+  'pray',
+  'memorizing',
+  'bellow',
+  'darkness',
+  'minor invulnerability',
+  'major invulnerability',
+  'protection from drain',
+  'protection from breath',
+  'anti magic shell',
+  'doorway',
+  'psi portal',
+  'psi summon',
+  'psi invisibility',
+  'canibalize',
+  'flame shroud',
+  'aura sight',
+  'great sight',
+  'psionic blast',
+  'hypnosis',
+  'meditate',
+  'scry',
+  'adrenalize',
+  'brew',
+  'ration',
+  'warcry',
+  'blessing',
+  'lay on hands',
+  'heroic rescue',
+  'dual wield',
+  'psi shield',
+  'protection from evil group',
+  'prismatic spray',
+  'incendiary cloud',
+  'disintegrate',
+  'language common',
+  'language elvish',
+  'language halfling',
+  'language dwarvish',
+  'language orcish',
+  'language giantish',
+  'language ogre',
+  'language gnomish',
+  'esp',
+  'comprehend languages',
+  'protection from fire',
+  'protection from cold',
+  'protection from energy',
+  'protection from electricity',
+  'enchant armor',
+  'messenger',
+  'protection fire breath',
+  'protection frost breath',
+  'protection electric breath',
+  'protection acid breath',
+  'protection gas breath',
+  'wizardeye',
+  'mind burn',
+  'clairvoyance',
+  'psionic danger sense',
+  'psionic disintegrate',
+  'telekinesis',
+  'levitation',
+  'cell adjustment',
+  'chameleon',
+  'psionic strength',
+  'mind over body',
+  'probability travel',
+  'psionic teleport',
+  'domination',
+  'mind wipe',
+  'psychic crush',
+  'tower of iron will',
+  'mindblank',
+  'psychic impersonation',
+  'ultra blast',
+  'intensify',
+  'spot',
+  'immolation',
+  'quest',
+  'daimoku',
+  'forge',
+  'determine',
+  'equilibrium',
+  'minor harm',
+}
+
+-- True se `candidate` e' prefisso (case-insensitive) di un nome spell noto
+-- (lista server + pannello + shortcut + conosciute del PG).
+function NebbieDash.isSpellNamePrefix(candidate)  -- pragma: allowlist secret
+  candidate = tostring(candidate or ""):lower():match("^%s*(.-)%s*$") or ""
+  if candidate == "" then return false end
+  local function hit(spell)
+    spell = tostring(spell or ""):lower():match("^%s*(.-)%s*$") or ""
+    if spell == "" then return false end
+    return spell == candidate or spell:sub(1, #candidate) == candidate
+  end
+  for _, spell in ipairs(NebbieDash.SPELL_NAMES or {}) do  -- pragma: allowlist secret
+    if hit(spell) then return true end
+  end
+  for _, spell in ipairs(NebbieDash.castSpellPanelList or {}) do  -- pragma: allowlist secret
+    if hit(spell) then return true end
+  end
+  for _, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
+    if entry and hit(entry.spell) then return true end
+  end
+  local charName = NebbieDash.currentChar  -- pragma: allowlist secret
+  if charName then
+    local data = NebbieDash.chars and NebbieDash.chars[charName]  -- pragma: allowlist secret
+    for _, spell in ipairs((data and data.knownSpellOrder) or {}) do
+      if hit(spell) then return true end
+    end
+  end
+  return false
+end
+
+-- c/r/m <spell> [bersaglio] — spezza al confine corretto usando la lista spell.
+-- Prefisso piu' lungo di parole che matcha un nome spell (o sua abbreviazione
+-- come fa il MUD); il resto e' bersaglio. Cosi' `c know monster` non diventa
+-- cast 'know' monster, e `c know monster bob` manda cast 'know monster' bob.
 function NebbieDash.parseQuickCastArgument(argument)
   argument = (argument or ""):match("^%s*(.-)%s*$") or ""
   if argument == "" then return nil, nil end
-  if argument:match("%S+%s+%S+%s+") then
-    return argument, nil
+  local words = {}
+  for w in argument:gmatch("%S+") do
+    table.insert(words, w)
   end
-  local w1, w2 = argument:match("^(%S+)%s+(%S+)$")
-  if w1 and w2 then
-    return w1, w2
+  if #words == 0 then return nil, nil end
+  if #words == 1 then
+    return words[1], nil
+  end
+  for i = #words, 1, -1 do
+    local spellPart = table.concat(words, " ", 1, i)
+    if NebbieDash.isSpellNamePrefix(spellPart) then  -- pragma: allowlist secret
+      if i == #words then
+        return spellPart, nil
+      end
+      return spellPart, table.concat(words, " ", i + 1)
+    end
+  end
+  -- Nessun match in lista: fallback storico a 2 token (spell + bersaglio),
+  -- altrimenti tutto nome spell (3+).
+  if #words == 2 then
+    return words[1], words[2]
   end
   return argument, nil
 end

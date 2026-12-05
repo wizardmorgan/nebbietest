@@ -392,9 +392,25 @@ check("quickcast: 'c heal' -> cast 'heal' NomiyaMaki (PG attivo)",
 NebbieDash.cmdQuickCast("c", "heal bob")
 check("quickcast: 'c heal bob' -> cast 'heal' bob", lastSent == "cast 'heal' bob")
 
+NebbieDash.cmdQuickCast("c", "know monster")  -- pragma: allowlist secret
+check("quickcast: 'c know monster' -> cast 'know monster' PG",
+  lastSent == "cast 'know monster' NomiyaMaki")
+
+NebbieDash.cmdQuickCast("c", "know monster bob")  -- pragma: allowlist secret
+check("quickcast: 'c know monster bob' -> cast 'know monster' bob",
+  lastSent == "cast 'know monster' bob")
+
+NebbieDash.cmdQuickCast("c", "true sight")  -- pragma: allowlist secret
+check("quickcast: 'c true sight' -> cast 'true sight' PG",
+  lastSent == "cast 'true sight' NomiyaMaki")
+
 NebbieDash.cmdQuickCast("c", "word of r")
 check("quickcast: 'c word of r' -> cast con PG attivo",
   lastSent == "cast 'word of r' NomiyaMaki")
+
+NebbieDash.cmdQuickCast("c", "word of recall bob")  -- pragma: allowlist secret
+check("quickcast: 'c word of recall bob' -> recall? no cast 'word of recall' bob",
+  lastSent == "cast 'word of recall' bob")
 
 NebbieDash.cmdQuickCast("c", "true sight", "NomiyaMaki")
 check("quickcast: bersaglio esplicito dal pannello invariato",

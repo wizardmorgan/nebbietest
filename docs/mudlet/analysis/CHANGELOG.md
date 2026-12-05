@@ -1,5 +1,12 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.52 — 2026-12-05
+
+- **c/r/m spell a due parole**: `c know monster` non diventa piu'
+  `cast 'know' monster`. Il parser spezza spell/bersaglio usando la
+  lista nomi del server (prefisso piu' lungo), cosi' funzionano anche
+  `true sight`, `word of recall bob`, ecc.
+
 ## 1.16.51 — 2026-12-03
 
 - **nsigilli alias a runtime**: dopo `npackageupdate` Mudlet a volte non
