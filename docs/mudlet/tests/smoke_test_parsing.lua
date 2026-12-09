@@ -1320,8 +1320,12 @@ NebbieDash.onSpellExpiredLine("true sight")
 check("scadenza spell: 'true sight' disattivata", fdata.activeSpells["true sight"] == nil)
 NebbieDash.onSpellExpiredLine("darkness")
 check("scadenza spell: 'darkness' disattivata", fdata.activeSpells["darkness"] == nil)
-check("scadenza spell: 5 pattern reali configurati (nessuno inventato oltre a quelli forniti)",
-  #NebbieDash.SPELL_EXPIRY_PATTERNS == 5)
+fdata.knownSpellOrder = { "fireshield" }
+fdata.activeSpells = { fireshield = 12 }
+NebbieDash.onSpellExpiredLine("fireshield")  -- pragma: allowlist secret
+check("scadenza spell: 'fireshield' disattivata", fdata.activeSpells["fireshield"] == nil)
+check("scadenza spell: 6 pattern reali configurati (incl. fireshield)",
+  #NebbieDash.SPELL_EXPIRY_PATTERNS == 6)  -- pragma: allowlist secret
 local expiredOkUnknown = pcall(NebbieDash.onSpellExpiredLine, "spell mai vista")
 check("scadenza spell: nome non conosciuto non genera errori", expiredOkUnknown)
 
@@ -1999,6 +2003,19 @@ _G.__hlEchoLog = {}
 line = "L'aura bianca che avvolgeva il corpo di Mirari si spegne."
 NebbieDash.onHighlightPerditaAura()
 check("highlight: text_highlights off non scrive RESANK", #_G.__hlEchoLog == 0)
+check("highlight: fireshield helpers",
+  type(NebbieDash.onHighlightFireshieldWarning) == "function"  -- pragma: allowlist secret
+    and type(NebbieDash.onHighlightFireshieldGone) == "function")  -- pragma: allowlist secret
+check("highlight: fireshield in SPELL_EXPIRY",
+  (function()
+    for _, e in ipairs(NebbieDash.SPELL_EXPIRY_PATTERNS or {}) do  -- pragma: allowlist secret
+      if e.spell == "fireshield"
+        and tostring(e.text):find("proteggeva si dissolve", 1, true) then
+        return true
+      end
+    end
+    return false
+  end)())
 NebbieDash.textHighlights = true
 
 -- Archivio know monster (v1.15.55): parser + upsert + merge + capture

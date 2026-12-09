@@ -224,12 +224,14 @@ Portate da dadomud (solo colori e testi extra, **senza** automazioni dig).
 - **Aura**: perdita sanctuary su altri → evidenzia + `RESANK <nome>` (×1 o ×3 se dispel).
 - **Disarm altri**: ok verde + “Grande … bel disarm!”; fail rosso + 3× “Mannaggia…”.
 - **Sanc proprio**: warning rosso/bianco; aura svanita bianco/rosso.
+- **Fireshield**: warning nero/arancio; dissolve giallo/arancio scuro
+  (colori diversi da sanctuary, non si sovrappongono).
 - **`<impugnato>`** in eq: blu su verde.
 - **Dig**: “ACCIDENTI!!! Qualcosa si muove…” e “filone sembra esaurito!” colorati.
 
 Attiva/disattiva con `text_highlights = on|off` in `nebbie-dash-preferences.txt`
 (`npreferencesreload`). Suoni opzionali (path file) in `nebbie-dash-sounds.txt`
-(`humber`, `dig_done`, `sanc_gone`, `aura_loss`) — vuoto = silenzioso.
+(`humber`, `dig_done`, `sanc_gone`, `fireshield_gone`, `aura_loss`) — vuoto = silenzioso.
 
 ## Archivio identify (`nidentdb`)
 

@@ -15,7 +15,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.52"
+local PKG_VER = "1.16.53"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -8069,6 +8069,8 @@ NebbieDash.SPELL_EXPIRY_PATTERNS = {
   { text = "Perdi l'aiuto Divino.", spell = "aid" },
   { text = "L'alone d'argento nei tuoi occhi scompare.", spell = "true sight" },
   { text = "Il globo di oscurita' che ti avvolgeva scompare.", spell = "darkness" },
+  -- constants.cpp SPELL_FIRESHIELD wear-off (dopo strip colori Mudlet).
+  { text = "Lo scudo di fuoco che ti proteggeva si dissolve.", spell = "fireshield" },
 }
 
 function NebbieDash.onSpellExpiredLine(spellName)
@@ -12478,6 +12480,7 @@ function NebbieDash.ensureSoundsFile()
     "humber =\n" ..
     "dig_done =\n" ..
     "sanc_gone =\n" ..
+    "fireshield_gone =\n" ..
     "aura_loss =\n" ..
     "gold_loss =\n"
   )
@@ -12491,10 +12494,12 @@ function NebbieDash.loadSoundsConfig()
     humber = "",
     dig_done = "",
     sanc_gone = "",
+    fireshield_gone = "",
     aura_loss = "",
     gold_loss = "",
   }
   if NebbieDash.sounds.gold_loss == nil then NebbieDash.sounds.gold_loss = "" end
+  if NebbieDash.sounds.fireshield_gone == nil then NebbieDash.sounds.fireshield_gone = "" end  -- pragma: allowlist secret
   local path = NebbieDash.soundsPath()
   if type(io.exists) ~= "function" or not io.exists(path) then return end
   local f = io.open(path, "r")
@@ -12678,13 +12683,32 @@ end
 
 function NebbieDash.onHighlightSancWarning()
   if NebbieDash.textHighlights == false then return end
+  -- Rosso su bianco (NON riusare per fireshield).
   NebbieDash.hlColorWholeLine(255, 0, 0, 255, 255, 255)
 end
 
 function NebbieDash.onHighlightSancGone()
   if NebbieDash.textHighlights == false then return end
+  -- Bianco su rosso (NON riusare per fireshield).
   NebbieDash.hlColorWholeLine(255, 255, 255, 255, 0, 0)
   NebbieDash.playHighlightSound("sanc_gone")
+end
+
+-- Fireshield: palette fuoco distinta da sanctuary (niente rosso/bianco).
+-- Warning: nero su arancio; dissolve: giallo su arancio scuro.
+function NebbieDash.onHighlightFireshieldWarning()  -- pragma: allowlist secret
+  if NebbieDash.textHighlights == false then return end  -- pragma: allowlist secret
+  NebbieDash.hlColorWholeLine(0, 0, 0, 255, 140, 0)  -- pragma: allowlist secret
+end
+
+function NebbieDash.onHighlightFireshieldGone()  -- pragma: allowlist secret
+  if NebbieDash.textHighlights == false then return end  -- pragma: allowlist secret
+  NebbieDash.hlColorWholeLine(255, 255, 0, 160, 40, 0)  -- pragma: allowlist secret
+  if type(NebbieDash.playSystemOrConfiguredSound) == "function" then  -- pragma: allowlist secret
+    NebbieDash.playSystemOrConfiguredSound("fireshield_gone", "dig_warn")  -- pragma: allowlist secret
+  else
+    NebbieDash.playHighlightSound("fireshield_gone")  -- pragma: allowlist secret
+  end
 end
 
 function NebbieDash.onHighlightWieldSlot()
@@ -12759,6 +12783,13 @@ function NebbieDash.installTextHighlightTriggers()
   add(tempTrigger(
     "L'aura bianca che ti circondava svanisce.",
     [[NebbieDash.onHighlightSancGone()]]))
+  -- Fireshield (constants.cpp): colori fuoco, non quelli di sanctuary.
+  add(tempTrigger(
+    "Lo scudo di fuoco che ti avvolge proteggendoti perde di intensita'.",
+    [[NebbieDash.onHighlightFireshieldWarning()]]))  -- pragma: allowlist secret
+  add(tempTrigger(
+    "Lo scudo di fuoco che ti proteggeva si dissolve.",
+    [[NebbieDash.onHighlightFireshieldGone()]]))  -- pragma: allowlist secret
   add(tempTrigger("<impugnato>", [[NebbieDash.onHighlightWieldSlot()]]))
   add(tempTrigger(
     "ACCIDENTI!!! Qualcosa si muove nel punto in cui hai scavato!",

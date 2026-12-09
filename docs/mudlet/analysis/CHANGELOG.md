@@ -1,5 +1,12 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.53 — 2026-12-09
+
+- **Fireshield highlight**: warning e dissolve evidenziati nello scroll
+  (nero su arancio / giallo su arancio scuro — palette distinta da
+  sanctuary rosso/bianco). Messaggi da `constants.cpp`. Prefs
+  `text_highlights`; suono opzionale `fireshield_gone=`.
+
 ## 1.16.52 — 2026-12-05
 
 - **c/r/m spell a due parole**: `c know monster` non diventa piu'
