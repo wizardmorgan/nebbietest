@@ -2825,6 +2825,35 @@ do
   NebbieDash._remoteUpdateAnnouncedVer = nil  -- pragma: allowlist secret
 end
 
+-- Schedule: cache allineata non deve bloccare il fetch (scopri 1.16.54+).
+do
+  NebbieDash._remoteUpdateCheckPending = nil  -- pragma: allowlist secret
+  NebbieDash._remoteUpdateCheckDone = nil  -- pragma: allowlist secret
+  NebbieDash.uiState = NebbieDash.uiState or {}  -- pragma: allowlist secret
+  NebbieDash.uiState.lastRemotePkgVer = "1.16.53"  -- pragma: allowlist secret
+  NebbieDash.uiState.lastRemotePkgCheck = os.time()  -- pragma: allowlist secret
+  NebbieDash.version = "1.16.53"  -- pragma: allowlist secret
+  check("update: schedule se cache == locale",
+    NebbieDash.shouldScheduleRemotePackageCheck(false) == true)  -- pragma: allowlist secret
+  NebbieDash._remoteUpdateCheckDone = true  -- pragma: allowlist secret
+  check("update: una sola volta per sessione",
+    NebbieDash.shouldScheduleRemotePackageCheck(false) == false)  -- pragma: allowlist secret
+  NebbieDash._remoteUpdateCheckDone = nil  -- pragma: allowlist secret
+  NebbieDash._remoteUpdateAnnouncedVer = nil  -- pragma: allowlist secret
+  local msgs = {}
+  local oldCecho = cecho
+  cecho = function(s) msgs[#msgs+1] = s end
+  NebbieDash.uiState.lastRemotePkgVer = "1.16.54"  -- pragma: allowlist secret
+  NebbieDash.version = "1.16.53"  -- pragma: allowlist secret
+  NebbieDash.uiState.lastRemotePkgCheck = os.time()  -- pragma: allowlist secret
+  check("update: dietro cache → no fetch in cooldown",
+    NebbieDash.shouldScheduleRemotePackageCheck(false) == false)  -- pragma: allowlist secret
+  check("update: dietro cache → reminder", #msgs == 1)
+  cecho = oldCecho
+  NebbieDash._remoteUpdateAnnouncedVer = nil  -- pragma: allowlist secret
+  NebbieDash.version = "1.16.55"  -- pragma: allowlist secret
+end
+
 -- Config sync: export/merge additivo locale (senza HTTP).
 do
   check("cfgsync: catalogo presente",

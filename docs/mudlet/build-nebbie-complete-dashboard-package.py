@@ -50,7 +50,7 @@ PKG_TITLE = "Nebbie Dashboard — equip, spell attivi e speedwalk per Nebbie Arc
 # "Gestione pacchetti" di Mudlet PRIMA di installare/aggiornare, quindi deve
 # riassumere cosa fa il package alla versione corrente, non solo all'ultima
 # feature aggiunta.
-PKG_DESCRIPTION = f"""# Nebbie Dashboard ({PKG_VER})
+PKG_DESCRIPTION = f"""# Dashboard ({PKG_VER})
 
 Pannello laterale per **Nebbie Arcane**, con supporto multi-personaggio (un
 profilo Mudlet, più personaggi, cambio automatico rilevato dal prompt).

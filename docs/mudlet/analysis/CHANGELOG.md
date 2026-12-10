@@ -1,5 +1,11 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.55 — 2026-12-10
+
+- **Avviso update al login**: se la cache diceva gia' "sei a giorno" (es.
+  1.16.53) non restava bloccata 6 ore senza controllare main — cosi'
+  compare di nuovo la notifica quando esce una versione nuova.
+
 ## 1.16.54 — 2026-12-10
 
 - **nchat gossip**: il tuo `gossip`/`gos` non compare piu' come `[say]`.
