@@ -1,5 +1,13 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.54 — 2026-12-10
+
+- **nchat gossip**: il tuo `gossip`/`gos` non compare piu' come `[say]`.
+  In nchat si vede `[gos]` (gli altri restano gossip ricevuto → `[gos]`).
+- **Avviso update**: niente piu' doppio messaggio (cache vN + fetch vN+1).
+- **Ach silent**: se durante il refresh silenzioso il PG non e' ancora
+  pronto, le righe restano nascoste (non riparte lo scroll in chiaro).
+
 ## 1.16.53 — 2026-12-09
 
 - **Fireshield highlight**: warning e dissolve evidenziati nello scroll

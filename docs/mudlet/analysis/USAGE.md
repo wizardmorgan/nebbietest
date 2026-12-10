@@ -977,6 +977,12 @@ testo completo resta comunque disponibile digitando `eq` normalmente. Regolabile
 (vedi tabella comandi sopra); allargare il pannello con `nwidth` riduce ulteriormente il word-wrap
 residuo.
 
+## nchat — gossip
+
+Il tuo `gossip` (o `gos`) compare come `[gos]` (giallo), non come `[say]`.
+Il server usa lo stesso echo "Tu dici …" per say e gossip: il client distingue
+dal comando inviato.
+
 ## Motore di lancio spell/skill (`c`/`r`/`m`) — 1.15.0
 
 Tre alias Mudlet: `c`, `r`, `m` + argomento. Inviano sempre **`cast`/`recall`/`mind` + apici + bersaglio

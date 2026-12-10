@@ -15,7 +15,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.53"
+local PKG_VER = "1.16.54"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -441,6 +441,19 @@ NebbieDash.REMOTE_PKG_CHECK_COOLDOWN = 6 * 3600
 function NebbieDash.announcePackageUpdateAvailable(remoteVer)
   remoteVer = tostring(remoteVer or "?")
   local localVer = tostring(NebbieDash.version or "?")
+  -- Evita doppio messaggio (cache 1.16.52 + fetch 1.16.53 nella stessa sessione).
+  if NebbieDash._remoteUpdateAnnouncedVer == remoteVer then  -- pragma: allowlist secret
+    return
+  end
+  -- Se abbiamo gia' annunciato una versione e arriva una piu' nuova, aggiorna
+  -- l'avviso una sola volta (senza ripetere quella precedente).
+  if NebbieDash._remoteUpdateAnnouncedVer  -- pragma: allowlist secret
+      and not NebbieDash.versionLessThan(NebbieDash._remoteUpdateAnnouncedVer, remoteVer)  -- pragma: allowlist secret
+      and NebbieDash._remoteUpdateAnnouncedVer ~= remoteVer then  -- pragma: allowlist secret
+    return
+  end
+  NebbieDash._remoteUpdateAnnouncedVer = remoteVer  -- pragma: allowlist secret
+  NebbieDash._remoteUpdateReminded = true  -- pragma: allowlist secret
   cecho("<yellow>[NebbieDash] Nuova versione disponibile: <white>v" .. remoteVer ..
     "<yellow> (tua: <white>v" .. localVer ..
     "<yellow>). Digita <white>npackageupdate<yellow> per aggiornare.\n")
@@ -467,7 +480,6 @@ function NebbieDash.handleRemotePackageVersionResult(remoteVer, opts)
     return false
   end
   if NebbieDash.versionLessThan(localVer, remoteVer) then
-    NebbieDash._remoteUpdateReminded = true
     NebbieDash.announcePackageUpdateAvailable(remoteVer)
     return true
   end
@@ -486,16 +498,18 @@ function NebbieDash.shouldScheduleRemotePackageCheck(force)
   local last = tonumber(NebbieDash.uiState.lastRemotePkgCheck) or 0
   local known = NebbieDash.uiState.lastRemotePkgVer
   local localVer = NebbieDash.version or ""
+  local cooldown = NebbieDash.REMOTE_PKG_CHECK_COOLDOWN or 21600  -- pragma: allowlist secret
+  local dueNet = ((now - last) >= cooldown) and not NebbieDash._remoteUpdateCheckDone  -- pragma: allowlist secret
+  -- Reminder da cache solo se NON stiamo per rifare il fetch (altrimenti
+  -- esce prima "v1.16.52" e subito dopo "v1.16.53").
   if known and known ~= "" and NebbieDash.versionLessThan(localVer, known) then
-    if not NebbieDash._remoteUpdateReminded then
-      NebbieDash._remoteUpdateReminded = true
+    if not dueNet then
       NebbieDash.announcePackageUpdateAvailable(known)
     end
   end
-  if (now - last) < (NebbieDash.REMOTE_PKG_CHECK_COOLDOWN or 21600) then
+  if not dueNet then
     return false
   end
-  if NebbieDash._remoteUpdateCheckDone then return false end
   return true
 end
 
@@ -3696,6 +3710,14 @@ NebbieDash.CHAT_CHANNEL_COLORS = {
   ask = "blue",
   shout = "red",
 }
+-- Etichette corte in nchat (gossip → gos).
+NebbieDash.CHAT_CHANNEL_LABELS = {  -- pragma: allowlist secret
+  gossip = "gos",
+  gtell = "gt",
+  clantell = "clan",
+  telepathy = "telep",
+  telep = "telep",
+}
 
 function NebbieDash.canUseChatWindow()
   return type(Adjustable) == "table" and type(Adjustable.Container) == "table"
@@ -3888,10 +3910,15 @@ function NebbieDash.parseChatLine(text)
     return { channel = "sign", speaker = "Tu", message = msg, self = true }
   end
 
-  -- Gossip e say: stesso echo parlante "Tu dici '…'" (gossip giallo in gioco).
+  -- Gossip e say: stesso echo parlante "Tu dici '…'" (gossip ha $c0011).
+  -- Distinguiamo con _pendingSelfGossip (sysDataSendRequest: gossip/gos).
   msg = text:match("^Tu dici '(.+)'%s*$")
   if msg then
-    return { channel = "say", speaker = "Tu", message = msg, self = true, ambiguousGossip = true }
+    if NebbieDash._pendingSelfGossip then  -- pragma: allowlist secret
+      NebbieDash._pendingSelfGossip = false  -- pragma: allowlist secret
+      return { channel = "gossip", speaker = "Tu", message = msg, self = true }
+    end
+    return { channel = "say", speaker = "Tu", message = msg, self = true }
   end
 
   local who
@@ -3964,10 +3991,22 @@ function NebbieDash.formatChatEcho(parsed)
     who = "Tu → " .. parsed.target
   end
   local chan = parsed.channel or "?"
-  if parsed.ambiguousGossip then
-    chan = "say"
-  end
+  local labels = NebbieDash.CHAT_CHANNEL_LABELS or {}  -- pragma: allowlist secret
+  chan = labels[chan] or chan
   return string.format("<%s>[%s]<white> %s: %s\n", color, chan, who, parsed.message or "")
+end
+
+-- True se il comando inviato e' gossip (anche abbreviazione gos / gossi…).
+function NebbieDash.isGossipCommand(cmd)  -- pragma: allowlist secret
+  local c = (cmd or ""):match("^%s*(.-)%s*$") or ""
+  if c == "" then return false end
+  local verb = (c:match("^(%S+)") or ""):lower()
+  if verb == "" then return false end
+  -- Prefisso di "gossip" lungo almeno 3 (gos, goss, gossip).
+  if #verb >= 3 and ("gossip"):sub(1, #verb) == verb then
+    return true
+  end
+  return false
 end
 
 function NebbieDash.appendChatParsed(parsed)
@@ -4365,16 +4404,17 @@ function NebbieDash.achBeginRead()
   local pg = NebbieDash.achActivePg()
   if not NebbieDash.achCollectAllowed() then
     -- Non memorizzare dump da porte non ammesse (es. 4002).
+    -- Non spegnere silentRefresh: altrimenti lo scroll riparte in chiaro.
     st.lettura = nil
-    st.silentRefresh = false
     return
   end
   if not pg then
+    -- Dopo npackageupdate il PG puo' essere nil per un attimo: NON azzerare
+    -- silentRefresh, altrimenti achievements all esce in chiaro.
+    st.lettura = nil
     if not st.silentRefresh then
       cecho("<orange>[NebbieDash] Ach: nessun PG attivo — attendi il prompt o nchar.\n")
     end
-    st.lettura = nil
-    st.silentRefresh = false
     return
   end
   st.lettura = { pg = pg, cat = "", lista = {}, nuove = 0, silent = st.silentRefresh and true or false }
@@ -4881,6 +4921,11 @@ end
 
 function NebbieDash.onAchListHeaderLine()
   NebbieDash.achBeginRead()
+  -- Se il PG non c'era ancora, riprova a aprire la lettura subito dopo.
+  local st = NebbieDash.achState()  -- pragma: allowlist secret
+  if st.silentRefresh and not st.lettura and NebbieDash.achActivePg() then  -- pragma: allowlist secret
+    NebbieDash.achBeginRead()  -- pragma: allowlist secret
+  end
   NebbieDash.achGagIfSilent()
 end
 
@@ -4896,7 +4941,16 @@ end
 
 function NebbieDash.onAchListBodyLine()
   local st = NebbieDash.achState()
-  if not st.lettura then return end
+  if not st.lettura then
+    -- Righe lista senza lettura aperta: se silent, nascondile comunque.
+    if st.silentRefresh then
+      NebbieDash.achBeginRead()  -- pragma: allowlist secret
+    end
+    if not st.lettura then
+      NebbieDash.achGagIfSilent()  -- pragma: allowlist secret
+      return
+    end
+  end
   local text = line or (type(getCurrentLine) == "function" and getCurrentLine()) or ""
   NebbieDash.achParseListLine(text, st.lettura)
   NebbieDash.achGagIfSilent()
@@ -5252,6 +5306,19 @@ function NebbieDash.achStartSilentRefresh(pg)
     return
   end
   st.silentRefresh = true
+  -- Safety: se il dump non chiude, non lasciare silent appeso per sempre.
+  if st.silentWatchdog and type(killTimer) == "function" then
+    pcall(killTimer, st.silentWatchdog)
+  end
+  if type(tempTimer) == "function" then
+    st.silentWatchdog = tempTimer(90, function()
+      local s = NebbieDash.achState()  -- pragma: allowlist secret
+      s.silentWatchdog = nil
+      if s.silentRefresh and not s.lettura then
+        s.silentRefresh = false
+      end
+    end)
+  end
   send("achievements all", false)
 end
 
@@ -8394,6 +8461,16 @@ function NebbieDash.onDataSendRequest(_, cmd)
     if NebbieDash.isDigCommand(cmd)
         and type(NebbieDash.digAutoActivateFromDigCommand) == "function" then
       NebbieDash.digAutoActivateFromDigCommand()
+    end
+  end
+  -- Distingue gossip self ("Tu dici…") da say in nchat.
+  if NebbieDash.isGossipCommand(cmd) then  -- pragma: allowlist secret
+    NebbieDash._pendingSelfGossip = true  -- pragma: allowlist secret
+  else
+    -- Altro comando: non attribuire il prossimo "Tu dici" al gossip.
+    local low = ((cmd or ""):match("^%s*(%S+)") or ""):lower()
+    if low ~= "" and low ~= "gos" then
+      NebbieDash._pendingSelfGossip = false  -- pragma: allowlist secret
     end
   end
   local run = NebbieDash._swRun
