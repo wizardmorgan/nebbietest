@@ -1,5 +1,10 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.56 — 2026-12-13
+
+- **Sanc/fireshield fine**: come RESANK dispel, banner ×3 rosso su giallo —
+  `RESANC` a fine sanctuary, `REFIRE` a fine fireshield.
+
 ## 1.16.55 — 2026-12-10
 
 - **Avviso update al login**: se la cache diceva gia' "sei a giorno" (es.

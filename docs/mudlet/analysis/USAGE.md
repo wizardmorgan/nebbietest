@@ -223,8 +223,9 @@ Portate da dadomud (solo colori e testi extra, **senza** automazioni dig).
 - **Metalli/minerali**: solo colore (pepite, ferro, carbone).
 - **Aura**: perdita sanctuary su altri → evidenzia + `RESANK <nome>` (×1 o ×3 se dispel).
 - **Disarm altri**: ok verde + “Grande … bel disarm!”; fail rosso + 3× “Mannaggia…”.
-- **Sanc proprio**: warning rosso/bianco; aura svanita bianco/rosso.
-- **Fireshield**: warning nero/arancio; dissolve giallo/arancio scuro
+- **Sanc proprio**: warning rosso/bianco; aura svanita bianco/rosso + `RESANC` ×3
+  (stile RESANK).
+- **Fireshield**: warning nero/arancio; dissolve giallo/arancio scuro + `REFIRE` ×3
   (colori diversi da sanctuary, non si sovrappongono).
 - **`<impugnato>`** in eq: blu su verde.
 - **Dig**: “ACCIDENTI!!! Qualcosa si muove…” e “filone sembra esaurito!” colorati.

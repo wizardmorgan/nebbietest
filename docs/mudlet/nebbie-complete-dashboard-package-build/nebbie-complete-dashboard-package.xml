@@ -15,7 +15,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.55"
+local PKG_VER = "1.16.56"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -12700,6 +12700,22 @@ function NebbieDash.onAutoColorMetal(pattern, r, g, b)
   end
 end
 
+-- Banner stile RESANK: rosso su giallo, ripetuto N volte (default 1).
+function NebbieDash.echoHighlightBanner(msg, times)  -- pragma: allowlist secret
+  if type(echo) ~= "function" then return end
+  msg = tostring(msg or "")
+  if msg == "" then return end
+  times = tonumber(times) or 1
+  if times < 1 then times = 1 end
+  echo("\n")
+  for _ = 1, times do
+    if type(setFgColor) == "function" then setFgColor(255, 0, 0) end
+    if type(setBgColor) == "function" then setBgColor(255, 255, 0) end
+    echo(msg .. "\n")
+    if type(resetFormat) == "function" then resetFormat() end
+  end
+end
+
 function NebbieDash.onHighlightPerditaAura()
   if NebbieDash.textHighlights == false then return end
   local text = line or (type(getCurrentLine) == "function" and getCurrentLine()) or ""
@@ -12708,13 +12724,7 @@ function NebbieDash.onHighlightPerditaAura()
   if not nome then return end
   NebbieDash.hlColorSpan(text, 255, 255, 0)
   NebbieDash.hlColorSpan(nome, 255, 0, 0, 255, 255, 0)
-  if type(echo) == "function" then
-    echo("\n")
-    if type(setFgColor) == "function" then setFgColor(255, 0, 0) end
-    if type(setBgColor) == "function" then setBgColor(255, 255, 0) end
-    echo("RESANK " .. nome .. "\n")
-    if type(resetFormat) == "function" then resetFormat() end
-  end
+  NebbieDash.echoHighlightBanner("RESANK " .. nome, 1)  -- pragma: allowlist secret
   NebbieDash.playHighlightSound("aura_loss")
 end
 
@@ -12726,15 +12736,7 @@ function NebbieDash.onHighlightPerditaAuraDispel()
   if not nome then return end
   NebbieDash.hlColorSpan(text, 255, 255, 0)
   NebbieDash.hlColorSpan(nome, 255, 0, 0, 255, 255, 0)
-  if type(echo) == "function" then
-    echo("\n")
-    for _ = 1, 3 do
-      if type(setFgColor) == "function" then setFgColor(255, 0, 0) end
-      if type(setBgColor) == "function" then setBgColor(255, 255, 0) end
-      echo("RESANK " .. nome .. "\n")
-      if type(resetFormat) == "function" then resetFormat() end
-    end
-  end
+  NebbieDash.echoHighlightBanner("RESANK " .. nome, 3)  -- pragma: allowlist secret
   NebbieDash.playHighlightSound("aura_loss")
 end
 
@@ -12775,13 +12777,14 @@ end
 
 function NebbieDash.onHighlightSancGone()
   if NebbieDash.textHighlights == false then return end
-  -- Bianco su rosso (NON riusare per fireshield).
+  -- Bianco su rosso (NON riusare per fireshield) + banner RESANC x3 stile RESANK.
   NebbieDash.hlColorWholeLine(255, 255, 255, 255, 0, 0)
+  NebbieDash.echoHighlightBanner("RESANC", 3)  -- pragma: allowlist secret
   NebbieDash.playHighlightSound("sanc_gone")
 end
 
 -- Fireshield: palette fuoco distinta da sanctuary (niente rosso/bianco).
--- Warning: nero su arancio; dissolve: giallo su arancio scuro.
+-- Warning: nero su arancio; dissolve: giallo su arancio scuro + REFIRE x3.
 function NebbieDash.onHighlightFireshieldWarning()  -- pragma: allowlist secret
   if NebbieDash.textHighlights == false then return end  -- pragma: allowlist secret
   NebbieDash.hlColorWholeLine(0, 0, 0, 255, 140, 0)  -- pragma: allowlist secret
@@ -12790,6 +12793,7 @@ end
 function NebbieDash.onHighlightFireshieldGone()  -- pragma: allowlist secret
   if NebbieDash.textHighlights == false then return end  -- pragma: allowlist secret
   NebbieDash.hlColorWholeLine(255, 255, 0, 160, 40, 0)  -- pragma: allowlist secret
+  NebbieDash.echoHighlightBanner("REFIRE", 3)  -- pragma: allowlist secret
   if type(NebbieDash.playSystemOrConfiguredSound) == "function" then  -- pragma: allowlist secret
     NebbieDash.playSystemOrConfiguredSound("fireshield_gone", "dig_warn")  -- pragma: allowlist secret
   else

@@ -2016,7 +2016,32 @@ check("highlight: fireshield in SPELL_EXPIRY",
     end
     return false
   end)())
-NebbieDash.textHighlights = true
+-- Banner RESANC/REFIRE x3 (stile RESANK) a fine sanc/fireshield propri.
+do
+  NebbieDash.textHighlights = true  -- pragma: allowlist secret
+  _G.__hlEchoLog = {}
+  line = "L'aura bianca che ti circondava svanisce."
+  NebbieDash.onHighlightSancGone()  -- pragma: allowlist secret
+  local resancCount = 0
+  for _, s in ipairs(_G.__hlEchoLog) do
+    if s:find("RESANC", 1, true) then resancCount = resancCount + 1 end
+  end
+  check("highlight: sanc_gone scrive RESANC x3", resancCount == 3)
+  _G.__hlEchoLog = {}
+  line = "Lo scudo di fuoco che ti proteggeva si dissolve."
+  NebbieDash.onHighlightFireshieldGone()  -- pragma: allowlist secret
+  local refireCount = 0
+  for _, s in ipairs(_G.__hlEchoLog) do
+    if s:find("REFIRE", 1, true) then refireCount = refireCount + 1 end
+  end
+  check("highlight: fireshield_gone scrive REFIRE x3", refireCount == 3)
+  NebbieDash.textHighlights = false  -- pragma: allowlist secret
+  _G.__hlEchoLog = {}
+  line = "L'aura bianca che ti circondava svanisce."
+  NebbieDash.onHighlightSancGone()  -- pragma: allowlist secret
+  check("highlight: text_highlights off non scrive RESANC", #_G.__hlEchoLog == 0)
+  NebbieDash.textHighlights = true  -- pragma: allowlist secret
+end
 
 -- Archivio know monster (v1.15.55): parser + upsert + merge + capture
 local knowLinesFull = {
