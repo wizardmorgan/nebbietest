@@ -1,5 +1,11 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.59 — 2026-12-14
+
+- **ncfgsync spell-shortcuts**: l'export non perdeva piu' il `!` dei grezzi;
+  dopo il pull gli alias vengono rimontati (non solo riletti in memoria).
+  Ricorda: il merge resta **solo additivo** (non sovrascrive chiavi gia' presenti).
+
 ## 1.16.58 — 2026-12-14
 
 - **Shortcut grezzi**: `via = !pray darkstar aiuto` manda il comando cosi'

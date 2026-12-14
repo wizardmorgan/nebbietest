@@ -2935,12 +2935,14 @@ do
   NebbieDash.configPath = function(name) return tmpDir .. "/" .. name end
   -- shortcuts file
   local f = io.open(tmpDir .. "/nebbie-spell-shortcuts.txt", "w")
-  f:write("# test\nhe = heal\nts = true sight\n")
+  f:write("# test\nhe = heal\nts = true sight\nvia = !pray darkstar aiuto\n")
   f:close()
-  local spec = NebbieDash.cfgSyncSpecByName("nebbie-spell-shortcuts.txt")
-  local exported = NebbieDash.cfgSyncExportEntries(spec)
+  local spec = NebbieDash.cfgSyncSpecByName("nebbie-spell-shortcuts.txt")  -- pragma: allowlist secret
+  local exported = NebbieDash.cfgSyncExportEntries(spec)  -- pragma: allowlist secret
   check("cfgsync: export he", exported["he"] == "he = heal")
   check("cfgsync: export ts", exported["ts"] == "ts = true sight")
+  check("cfgsync: export grezzo preserva !",
+    exported["via"] == "via = !pray darkstar aiuto")
   local added = NebbieDash.cfgSyncAppendMissing(spec, {
     he = "he = OVERWRITE",
     wo = "wo = word of recall",

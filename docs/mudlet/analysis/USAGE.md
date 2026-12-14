@@ -312,8 +312,10 @@ ident_exclude_chars = Sirio
 `nidentsync status|token …|skip|setup|onboot on|off`.
 
 **File config ndashboard** (1.16.28+): `ncfgsync` / `ncfgpull` / `ncfgpush` /
-`ncfgsync list` — stesso token. Merge **solo additivo** (aggiunge
-shortcut/path/macro/loot/… mancanti; non cambia valori già presenti). Non
+`ncfgsync list` — stesso token. Merge **solo additivo** (aggiunge shortcut/path/macro/loot/… mancanti; non
+cambia valori già presenti sulla stessa chiave — es. se entrambi i PC hanno
+già `min`, una modifica locale non sovrascrive l’altra). I grezzi `!` restano
+con il prefisso. Dopo il pull gli alias shortcut vengono rimontati. Non
 sincronizza path suoni né cache PG/UI. Sul VPS serve il server aggiornato
 (`tools/ident-sync-server`, endpoint `/v1/config*`).
 
