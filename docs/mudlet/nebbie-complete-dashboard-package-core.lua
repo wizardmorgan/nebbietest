@@ -9,7 +9,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.56"
+local PKG_VER = "1.16.57"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -1764,31 +1764,25 @@ function NebbieDash.ensureSpellShortcutsFile()
   local f = io.open(path, "w")
   if not f then return end
   f:write(
-    "# Shortcut globali profilo — stile zMUD: digiti 'he bob' -> cast 'heal' bob\n" ..
-    "# Il comando (cast/recall/mind) viene da nclass del personaggio attivo.\n" ..
-    "# Formato: shortcut = nome spell completo (abbreviazione lato server ok nel gioco)\n" ..
+    "# Shortcut spell — sostituiscono 'c <spell> [bersaglio]'.\n" ..
+    "# Esempi (nclass del PG attivo sceglie cast/recall/mind):\n" ..
+    "#   min          -> cast 'minor heal' <tuo PG>\n" ..
+    "#   min bob      -> cast 'minor heal' bob\n" ..
+    "#   c min bob    -> uguale (il shortcut si espande anche dopo c/r/m)\n" ..
+    "# Formato: shortcut = nome spell\n" ..
     "# Dopo modifiche: nspellaliasesreload\n" ..
     "#\n" ..
     "he = heal\n" ..
+    "min = minor heal\n" ..
     "ts = true sight\n"
   )
   f:close()
 end
 
+-- File del vecchio pannello spell GUI (rimosso). Non viene piu' creato;
+-- se esiste ancora lo leggiamo solo come lista extra di nomi spell noti.
 function NebbieDash.ensureCastSpellsFile()
-  local path = NebbieDash.castSpellsPath()
-  if type(io.exists) == "function" and io.exists(path) then return end
-  local f = io.open(path, "w")
-  if not f then return end
-  f:write(
-    "# Spell cliccabili nel pannello (solo quelle che TU puoi lanciare su te stesso).\n" ..
-    "# Una riga = un nome spell (come in identify/attrib). NON mettere buff altrui\n" ..
-    "# (es. shield da MU se non sei chierico). Dopo modifiche: nspellaliasesreload\n" ..
-    "#\n" ..
-    "heal\n" ..
-    "true sight\n"
-  )
-  f:close()
+  -- no-op: cast-spells.txt e' legacy (pannello GUI rimosso).
 end
 
 function NebbieDash.parseSpellShortcutLine(line2)
@@ -1807,7 +1801,6 @@ end
 
 function NebbieDash.loadSpellCastConfig()
   NebbieDash.ensureSpellShortcutsFile()
-  NebbieDash.ensureCastSpellsFile()
   NebbieDash.spellShortcuts = {}
   local path = NebbieDash.spellShortcutsPath()
   local f = io.open(path, "r")
@@ -1829,6 +1822,7 @@ function NebbieDash.loadSpellCastConfig()
     f:close()
   end
 
+  -- Legacy: vecchio cast-spells.txt (pannello GUI). Solo nomi per il parser c/r/m.
   NebbieDash.castSpellPanelList = {}
   local panelPath = NebbieDash.castSpellsPath()
   local pf = io.open(panelPath, "r")
@@ -2229,18 +2223,42 @@ function NebbieDash.parseQuickCastArgument(argument)
   return argument, nil
 end
 
+-- Se il primo token e' uno shortcut (es. min), espande a nome spell + resto bersaglio.
+function NebbieDash.expandSpellShortcutArgument(argument)  -- pragma: allowlist secret
+  argument = (argument or ""):match("^%s*(.-)%s*$") or ""
+  if argument == "" then return nil, nil end
+  local words = {}
+  for w in argument:gmatch("%S+") do
+    table.insert(words, w)
+  end
+  if #words == 0 then return nil, nil end
+  local entry = NebbieDash.spellShortcuts and NebbieDash.spellShortcuts[words[1]:lower()]  -- pragma: allowlist secret
+  if not entry or not entry.spell then return nil, nil end
+  local target = nil
+  if #words > 1 then
+    target = table.concat(words, " ", 2)
+  end
+  return entry.spell, target
+end
+
 function NebbieDash.cmdQuickCast(prefix, argument, target)
   local cmdWord = NebbieDash.CAST_PREFIX[(prefix or ""):lower()]
   if not cmdWord then return end
   argument = (argument or ""):match("^%s*(.-)%s*$")
   if argument == "" then
-    cecho("<orange>[NebbieDash] Uso: " .. prefix .. " <spell> [bersaglio] — bersaglio default: PG attivo\n")
+    cecho("<orange>[NebbieDash] Uso: " .. prefix .. " <spell|shortcut> [bersaglio] — bersaglio default: PG attivo\n")  -- pragma: allowlist secret
     return
   end
   if not target then
-    local spellPart, targetPart = NebbieDash.parseQuickCastArgument(argument)
-    argument = spellPart
-    target = targetPart
+    local expSpell, expTarget = NebbieDash.expandSpellShortcutArgument(argument)  -- pragma: allowlist secret
+    if expSpell then
+      argument = expSpell
+      target = expTarget
+    else
+      local spellPart, targetPart = NebbieDash.parseQuickCastArgument(argument)  -- pragma: allowlist secret
+      argument = spellPart
+      target = targetPart
+    end
   end
   NebbieDash.sendCastSpell(argument, target, (prefix or ""):lower())
 end
@@ -2252,8 +2270,15 @@ function NebbieDash.cmdSpellShortcut(shortcutKey, targetArg)
   NebbieDash.sendCastSpell(entry.spell, targetArg, nil)
 end
 
+-- Escape per regex PCRE (tempAlias / alias XML). NON usare escape da pattern Lua.
 function NebbieDash.regexEscapePattern(s)
-  return (s or ""):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1")
+  return (tostring(s or "")):gsub("([%^%$%(%)%%%.%[%]%*%+%-%?\\|])", "\\%1")
+end
+
+-- Pattern PCRE degli alias shortcut (testabile senza Mudlet).
+function NebbieDash.spellShortcutAliasPatterns(key)  -- pragma: allowlist secret
+  local esc = NebbieDash.regexEscapePattern(key)  -- pragma: allowlist secret
+  return "^" .. esc .. "$", "^" .. esc .. "\\s+(.+)$"
 end
 
 function NebbieDash.teardownSpellShortcutAliases()
@@ -2266,11 +2291,12 @@ end
 function NebbieDash.installSpellShortcutAliases()
   NebbieDash.teardownSpellShortcutAliases()
   if type(tempAlias) ~= "function" then return end
-  for lk, entry in pairs(NebbieDash.spellShortcuts or {}) do
-    local esc = NebbieDash.regexEscapePattern(entry.key)
-    local id1 = tempAlias("^" .. esc .. "$",
+  for lk, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
+    local patExact, patArgs = NebbieDash.spellShortcutAliasPatterns(entry.key)  -- pragma: allowlist secret
+    local id1 = tempAlias(patExact,
       string.format([[NebbieDash.cmdSpellShortcut(%q)]], lk))
-    local id2 = tempAlias("^" .. esc .. "%s+(.+)$",
+    -- PCRE: \\s = spazio (tempAlias NON usa pattern Lua %s).
+    local id2 = tempAlias(patArgs,
       string.format([[NebbieDash.cmdSpellShortcut(%q, matches[2])]], lk))
     table.insert(NebbieDash._spellShortcutAliases, id1)
     table.insert(NebbieDash._spellShortcutAliases, id2)
@@ -2286,22 +2312,24 @@ function NebbieDash.installSpellShortcutTriggers()
 end
 
 function NebbieDash.cmdListSpellAliases()
-  cecho("<cyan><b>Shortcut spell (globali)</b> — file: " .. NebbieDash.spellShortcutsPath() .. "\n")
+  cecho("<cyan><b>Shortcut spell</b> — file: " .. NebbieDash.spellShortcutsPath() .. "\n")  -- pragma: allowlist secret
+  cecho("<grey>Uso: <yellow>min<grey> oppure <yellow>min bob<grey> "
+    .. "(equivalente a <yellow>c minor heal [bob]<grey>). "
+    .. "Vale anche <yellow>c min bob<grey>.\n")
   local n = 0
-  for _, entry in pairs(NebbieDash.spellShortcuts or {}) do
+  local keys = {}
+  for lk, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
     n = n + 1
+    keys[#keys + 1] = entry
+  end
+  table.sort(keys, function(a, b)
+    return tostring(a.key):lower() < tostring(b.key):lower()
+  end)
+  for _, entry in ipairs(keys) do
     cecho(string.format("<yellow>%-12s<white> -> %s\n", entry.key, entry.spell))
   end
   if n == 0 then
-    cecho("<grey>(nessuno — aggiungi righe tipo 'he = heal' nel file)\n")
-  end
-  cecho("<cyan><b>Spell pannello (self-cast)</b> — file: " .. NebbieDash.castSpellsPath() .. "\n")
-  if #(NebbieDash.castSpellPanelList or {}) == 0 then
-    cecho("<grey>(nessuna — una spell per riga nel file)\n")
-  else
-    for _, spell in ipairs(NebbieDash.castSpellPanelList) do
-      cecho("<white>  " .. spell .. "\n")
-    end
+    cecho("<grey>(nessuno — aggiungi righe tipo 'min = minor heal' nel file)\n")
   end
   local name = NebbieDash.currentChar
   if name then
@@ -2315,12 +2343,10 @@ function NebbieDash.cmdReloadSpellAliases()
   NebbieDash.loadSpellCastConfig()
   NebbieDash.installSpellShortcutTriggers()
   NebbieDash.refreshDashboard()
-  cecho("<green>[NebbieDash] Shortcut/pannello spell ricaricati: " ..
-    tostring((function()
-      local c = 0
-      for _ in pairs(NebbieDash.spellShortcuts) do c = c + 1 end
-      return c
-    end)()) .. " shortcut, " .. #NebbieDash.castSpellPanelList .. " nel pannello.\n")
+  local c = 0
+  for _ in pairs(NebbieDash.spellShortcuts or {}) do c = c + 1 end  -- pragma: allowlist secret
+  cecho("<green>[NebbieDash] Shortcut spell ricaricati: <white>" ..  -- pragma: allowlist secret
+    tostring(c) .. "<green> (digita <yellow>nspellaliases<green> per l'elenco).\n")
 end
 
 -- ---------------------------------------------------------------------------
@@ -7750,12 +7776,11 @@ NebbieDash.HELP_TEXT = {
   { "c / r / m <spell> [bersaglio]", "Lancia spell (cast/recall/mind); default bersaglio = PG." },
   { "nclass <c|r|m>", "Prefisso lancio spell per il PG attivo." },
   { "nforgetspell <nome>", "Toglie una spell dall'elenco del PG attivo." },
-  { "nspellaliases", "Elenco shortcut + spell pannello + nclass." },
-  { "nspellaliasesreload", "Ricarica file shortcut/cast da ndashboard." },
+  { "nspellaliases", "Elenco shortcut spell (es. min bob -> cast 'minor heal' bob)." },
+  { "nspellaliasesreload", "Ricarica shortcut spell da ndashboard." },
   { "nspellwarn <n>", "Sotto quanti tick una spell attiva diventa rossa." },
 
   { section = "Equip e armi" },
-  { "identify <arma>", "(comando gioco) tipo danno per usa/disarmo." },
   { "nitemkeywords", "Ricarica parole chiave oggetti (ndashboard)." },
   { "usa <keyword>", "Cambio arma da zaino (rem/get/wield/put/wear)." },
 
@@ -8113,14 +8138,13 @@ function NebbieDash.cmdForgetSpell(argStr)
     end
   end
   if not matched then
-    cecho("<orange>[NebbieDash] '" .. query .. "' non e' nel pannello spell ne nell'elenco di " .. name .. ".\n")
+    cecho("<orange>[NebbieDash] '" .. query .. "' non e' nell'elenco spell di " .. name .. ".\n")  -- pragma: allowlist secret
     return
   end
   if data.activeSpells then data.activeSpells[matched] = nil end
   NebbieDash.saveStore()
   NebbieDash.refreshDashboard()
-  cecho("<green>[NebbieDash] Rimossa '" .. matched .. "' (pannello/elenco). "
-    .. "Aggiorna anche " .. NebbieDash.castSpellsPath() .. " se serve.\n")
+  cecho("<green>[NebbieDash] Rimossa '" .. matched .. "' dall'elenco del personaggio.\n")  -- pragma: allowlist secret
 end
 
 -- ---------------------------------------------------------------------------
@@ -14842,8 +14866,9 @@ function NebbieDash.installSigilliAliases()  -- pragma: allowlist secret
   NebbieDash.teardownSigilliAliases()  -- pragma: allowlist secret
   if type(tempAlias) ~= "function" then return end
   NebbieDash._sigilliAliasIds = {}  -- pragma: allowlist secret
-  local id1 = tempAlias([[^nsigilli%s*$]], [[NebbieDash.cmdSigilliGt("")]])  -- pragma: allowlist secret
-  local id2 = tempAlias([[^nsigilli%s+(.+)$]], [[NebbieDash.cmdSigilliGt(matches[2])]])  -- pragma: allowlist secret
+  -- PCRE (\\s), non pattern Lua %s — come gli alias XML del package.
+  local id1 = tempAlias([[^nsigilli\s*$]], [[NebbieDash.cmdSigilliGt("")]])  -- pragma: allowlist secret
+  local id2 = tempAlias([[^nsigilli\s+(.+)$]], [[NebbieDash.cmdSigilliGt(matches[2])]])  -- pragma: allowlist secret
   if id1 then table.insert(NebbieDash._sigilliAliasIds, id1) end  -- pragma: allowlist secret
   if id2 then table.insert(NebbieDash._sigilliAliasIds, id2) end  -- pragma: allowlist secret
 end

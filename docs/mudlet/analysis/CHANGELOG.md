@@ -1,5 +1,14 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.57 — 2026-12-14
+
+- **nspellaliases**: alias con bersaglio (`min bob`) usavano `%s` Lua invece di
+  `\s` PCRE — non scattavano e il MUD rispondeva coi "sacri simboli".
+  Ora `min` / `min bob` / `c min bob` espandono a `cast 'minor heal' …`.
+- **help**: rimossa la riga `identify <arma>` (non e' un comando del MUD).
+- **cast-spells.txt**: non piu' citato/creato — era del pannello spell GUI
+  rimosso.
+
 ## 1.16.56 — 2026-12-13
 
 - **Sanc/fireshield fine**: come RESANK dispel, banner ×3 rosso su giallo —

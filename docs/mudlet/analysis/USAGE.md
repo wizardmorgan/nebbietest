@@ -123,8 +123,8 @@ quando si aggiunge un alias.
 | `c` / `r` / `m <spell> [bersaglio]` | `cast` / `recall` / `mind` — bersaglio sempre esplicito (default: PG). |
 | `nclass <c\|r\|m>` | Prefisso spell permanente per il PG attivo. |
 | `nforgetspell <nome>` | Toglie una spell dall’elenco del PG. |
-| `nspellaliases` | Elenco shortcut + spell pannello + `nclass`. |
-| `nspellaliasesreload` | Ricarica shortcut/cast da ndashboard. |
+| `nspellaliases` | Elenco shortcut spell (`min bob` = `c minor heal bob`). |
+| `nspellaliasesreload` | Ricarica shortcut da ndashboard. |
 | `nspellwarn <n>` | Sotto quanti tick una spell attiva diventa rossa. |
 
 ### Equip e armi
@@ -1002,47 +1002,40 @@ esplicito** (il gioco fa l'abbreviazione del nome spell tra apici, vedi `src/spe
   nome spell del server (stessa idea del MUD tra apici).
 - Esempi: `c heal` → self; `c heal bob` → bob; `c know monster` → self;
   `c know monster bob` → bob; `c word of r` → self; `c word of recall bob` → bob.
-- Shortcut (`wor bob`) restano utili come abbreviazione personalizzata.
+- Shortcut (`min bob`, anche `c min bob`) espandono il nome spell completo.
 
 Non usiamo più virgola né stacco automatico dell'ultima parola sul nome del tuo PG. Senza PG attivo
 (dopo riconnessione, prima del prompt) **non viene inviato nulla** — attendi il prompt o `nchar`.
 
-**`nclass c|r|m`**: salvato **per personaggio** in persistenza (`castPrefix`). Vale per click sul
-pannello e per shortcut globali (non per `c`/`r`/`m` digitati a mano, che fissano il prefisso).
+**`nclass c|r|m`**: salvato **per personaggio** in persistenza (`castPrefix`). Vale per gli
+shortcut globali (non per `c`/`r`/`m` digitati a mano, che fissano il prefisso della riga).
 
 Riferimento nomi spell/skill lato server: `MUD-SPELL-SKILL-LIST.md`.
 
-## Shortcut globali (`nebbie-spell-shortcuts.txt`)
+## Shortcut spell (`nebbie-spell-shortcuts.txt`) <!-- pragma: allowlist secret -->
 
-File nel profilo Mudlet (creato al primo avvio con esempi `he = heal`, `ts = true sight`):
-
-```
-getMudletHomeDir()/nebbie-spell-shortcuts.txt
-```
-
-Formato: `shortcut = nome spell` (o `shortcut nome spell`). Sono **globali al profilo**; il
-comando cast/recall/mind lo decide `nclass` del PG attivo. Esempi:
-
-- `he` → `cast 'heal' NomiyaMaki`
-- `he bob` → `cast 'heal' bob`
-
-Dopo modifiche: `nspellaliasesreload`. Elenco: `nspellaliases`. Non puoi usare come shortcut nomi
-riservati (`c`, `r`, `m`, comandi `n*`).
-
-## Pannello spell cliccabili (`nebbie-cast-spells.txt`)
-
-Il pannello **non** elenca più tutte le spell viste un giorno in `attrib`. Mostra solo le righe che
-**tu** metti in:
+File in `profiles/ndashboard/` (creato al primo avvio). Sostituiscono
+`c <spell> [bersaglio]`:
 
 ```
-getMudletHomeDir()/nebbie-cast-spells.txt
+min = minor heal
+he = heal
 ```
 
-Una riga = un nome spell. Metti **solo** ciò che quel personaggio può lanciare **su se stesso** con
-un click (es. niente `shield` nel file del mago solo perché un MU te l'ha messo — non potresti
-rilanciarla). `attrib`/`nresync` aggiornano solo i **colori/tick** delle spell già in elenco.
+Esempi (con `nclass c` e PG attivo NomiyaMaki):
 
-Click su una riga → stesso comportamento di `c <spell>` con bersaglio = PG attivo (`cast 'true sight' NomiyaMaki`).
+| Digitato | Comando al MUD |
+|---|---|
+| `min` | `cast 'minor heal' NomiyaMaki` |
+| `min bob` | `cast 'minor heal' bob` |
+| `c min bob` | uguale (lo shortcut si espande anche dopo `c`/`r`/`m`) |
+
+Dopo modifiche: `nspellaliasesreload`. Elenco: `nspellaliases`. Non usare come
+shortcut nomi riservati (`c`, `r`, `m`, comandi `n*`).
+
+Il vecchio file `nebbie-cast-spells.txt` era per il **pannello spell GUI**, <!-- pragma: allowlist secret -->
+rimosso: non serve piu'. Se esiste ancora viene letto solo come lista extra di
+nomi spell per il parser `c`/`r`/`m`.
 
 ```
 nclass c   -- mago/chierico (cast)
@@ -1050,14 +1043,8 @@ nclass r   -- sorcerer (recall)
 nclass m   -- psionico (mind)
 ```
 
-**Colore verde/rosso**: sotto `nspellwarn` tick (default 5) il nome diventa rosso se ancora attiva
-con pochi tick; altrimenti verde se `attrib` la conferma attiva, rosso se in elenco ma non attiva.
-
-**Scadenza in tempo reale**: messaggi server noti (sanctuary, armor, aid, true sight, darkness)
-spengono subito il verde senza aspettare `nattrib`.
-
-**Rimuovere una voce**: `nforgetspell <nome>` + togli la riga dal file; oppure edita solo il file e
-`nspellaliasesreload`.
+**Scadenza in tempo reale**: messaggi server noti (sanctuary, armor, aid, true sight,
+darkness, fireshield) aggiornano lo stato senza aspettare `nattrib`.
 
 ## Speedwalk (terzo pannello, in basso a destra)
 

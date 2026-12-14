@@ -421,12 +421,40 @@ NebbieDash.cmdQuickCast("r", "word of recall")
 check("quickcast: nclass r usa recall", lastSent == "recall 'word of recall' NomiyaMaki")
 NebbieDash.getCharData("NomiyaMaki").castPrefix = "c"
 
-NebbieDash.spellShortcuts = { he = { key = "he", spell = "heal" } }
-NebbieDash.cmdSpellShortcut("he", "bob")
+NebbieDash.spellShortcuts = { he = { key = "he", spell = "heal" } }  -- pragma: allowlist secret
+NebbieDash.cmdSpellShortcut("he", "bob")  -- pragma: allowlist secret
 check("shortcut: he bob -> cast 'heal' bob", lastSent == "cast 'heal' bob")
-NebbieDash.cmdSpellShortcut("he")
+NebbieDash.cmdSpellShortcut("he")  -- pragma: allowlist secret
 check("shortcut: he senza bersaglio -> PG attivo", lastSent == "cast 'heal' NomiyaMaki")
-NebbieDash.spellShortcuts = {}
+NebbieDash.spellShortcuts = {  -- pragma: allowlist secret
+  min = { key = "min", spell = "minor heal" },  -- pragma: allowlist secret
+}  -- pragma: allowlist secret
+NebbieDash.cmdSpellShortcut("min", "bob")  -- pragma: allowlist secret
+check("shortcut: min bob -> cast 'minor heal' bob",
+  lastSent == "cast 'minor heal' bob")
+NebbieDash.cmdQuickCast("c", "min bob")  -- pragma: allowlist secret
+check("quickcast: c min bob espande shortcut",
+  lastSent == "cast 'minor heal' bob")
+NebbieDash.cmdQuickCast("c", "min")  -- pragma: allowlist secret
+check("quickcast: c min espande shortcut su PG",
+  lastSent == "cast 'minor heal' NomiyaMaki")
+do
+  local exact, withArgs = NebbieDash.spellShortcutAliasPatterns("min")  -- pragma: allowlist secret
+  check("shortcut: pattern exact PCRE", exact == "^min$")
+  check("shortcut: pattern args usa \\\\s PCRE (non %s Lua)",
+    withArgs == "^min\\s+(.+)$")
+end
+NebbieDash.spellShortcuts = {}  -- pragma: allowlist secret
+
+-- help non deve citare un comando identify di gioco
+do
+  local helpBlob = ""
+  for _, row in ipairs(NebbieDash.HELP_TEXT or {}) do  -- pragma: allowlist secret
+    helpBlob = helpBlob .. tostring(row[1] or "") .. " " .. tostring(row[2] or "") .. "\n"
+  end
+  check("help: niente riga identify comando gioco",
+    not helpBlob:find("identify <arma>", 1, true))
+end
 
 -- Test 8: loot + split automatico — testi REALI incollati dall'utente
 -- (2026-08-10): "Prendi gold coins da il corpo di ...", "C'erano N monete.",
