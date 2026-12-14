@@ -15,7 +15,7 @@
 -- docs/mudlet/analysis/RECOMMENDATION.md. Pattern prompt/eq basati su dati reali
 -- forniti dall'utente (docs/mudlet/analysis/Q&A.md, Round 3).
 
-local PKG_VER = "1.16.57"
+local PKG_VER = "1.16.58"
 local PKG_REPO = "wizardmorgan/nebbie-mudlet-dashboard"
 local PKG_FILE = "nebbie-complete-dashboard-package.mpackage"
 -- @main su jsDelivr puo' restare stale (osservato: restava 1.15.56 mentre tip
@@ -1770,12 +1770,15 @@ function NebbieDash.ensureSpellShortcutsFile()
   local f = io.open(path, "w")
   if not f then return end
   f:write(
-    "# Shortcut spell — sostituiscono 'c <spell> [bersaglio]'.\n" ..
-    "# Esempi (nclass del PG attivo sceglie cast/recall/mind):\n" ..
-    "#   min          -> cast 'minor heal' <tuo PG>\n" ..
-    "#   min bob      -> cast 'minor heal' bob\n" ..
-    "#   c min bob    -> uguale (il shortcut si espande anche dopo c/r/m)\n" ..
-    "# Formato: shortcut = nome spell\n" ..
+    "# Shortcut — due tipi:\n" ..
+    "# 1) Spell (cast/recall/mind da nclass):\n" ..
+    "#   min = minor heal\n" ..
+    "#   min / min bob / c min bob -> cast 'minor heal' …\n" ..
+    "# 2) Comando grezzo (prefisso ! — niente cast, testo cosi' com'e'):\n" ..
+    "#   via = !pray darkstar aiuto\n" ..
+    "#   via -> pray darkstar aiuto\n" ..
+    "#   via x -> pray darkstar aiuto x  (argomenti extra appesi in coda)\n" ..
+    "# Formato: shortcut = nome spell   oppure   shortcut = !comando\n" ..
     "# Dopo modifiche: nspellaliasesreload\n" ..
     "#\n" ..
     "he = heal\n" ..
@@ -1791,18 +1794,23 @@ function NebbieDash.ensureCastSpellsFile()
   -- no-op: cast-spells.txt e' legacy (pannello GUI rimosso).
 end
 
+-- Ritorna key, body, isRaw. isRaw=true se body inizia con '!' (comando grezzo).
 function NebbieDash.parseSpellShortcutLine(line2)
-  local key, spell = line2:match("^(%S+)%s*=%s*(.+)$")
-  if key and spell then
-    key = key:match("^%s*(.-)%s*$")
-    spell = spell:match("^%s*(.-)%s*$")
-    return key, spell
+  local key, body = line2:match("^(%S+)%s*=%s*(.+)$")
+  if not (key and body) then
+    key, body = line2:match("^(%S+)%s+(.+)$")
   end
-  key, spell = line2:match("^(%S+)%s+(.+)$")
-  if key and spell then
-    return key:match("^%s*(.-)%s*$"), spell:match("^%s*(.-)%s*$")
+  if not (key and body) then return nil, nil, false end
+  key = key:match("^%s*(.-)%s*$")
+  body = body:match("^%s*(.-)%s*$")
+  if not key or key == "" or not body or body == "" then return nil, nil, false end
+  local isRaw = false
+  if body:sub(1, 1) == "!" then
+    isRaw = true
+    body = body:sub(2):match("^%s*(.-)%s*$") or ""
+    if body == "" then return nil, nil, false end
   end
-  return nil, nil
+  return key, body, isRaw
 end
 
 function NebbieDash.loadSpellCastConfig()
@@ -1814,13 +1822,17 @@ function NebbieDash.loadSpellCastConfig()
     for rawLine in f:lines() do
       local line2 = rawLine:match("^%s*(.-)%s*$")
       if line2 ~= "" and line2:sub(1, 1) ~= "#" then
-        local key, spell = NebbieDash.parseSpellShortcutLine(line2)
-        if key and spell and key ~= "" and spell ~= "" then
+        local key, body, isRaw = NebbieDash.parseSpellShortcutLine(line2)  -- pragma: allowlist secret
+        if key and body and key ~= "" and body ~= "" then
           local lk = key:lower()
           if NebbieDash.SHORTCUT_RESERVED[lk] then
             cecho("<orange>[NebbieDash] Shortcut ignorato (riservato): " .. key .. "\n")
           else
-            NebbieDash.spellShortcuts[lk] = { key = key, spell = spell }
+            NebbieDash.spellShortcuts[lk] = {  -- pragma: allowlist secret
+              key = key,
+              spell = body,
+              raw = isRaw and true or false,
+            }
           end
         end
       end
@@ -1866,6 +1878,18 @@ function NebbieDash.sendCastSpell(spellName, target, prefixOverride)
   local cmdWord = NebbieDash.CAST_PREFIX[prefix]
   if not cmdWord then return false end
   send(cmdWord .. " '" .. spellName .. "' " .. target, false)
+  return true
+end
+
+-- Comando grezzo da shortcut con '!': niente cast/apici; argomenti extra in coda.
+function NebbieDash.sendRawShortcutCommand(cmd, extraArgs)  -- pragma: allowlist secret
+  cmd = (cmd or ""):match("^%s*(.-)%s*$") or ""
+  if cmd == "" then return false end
+  extraArgs = (extraArgs or ""):match("^%s*(.-)%s*$") or ""
+  if extraArgs ~= "" then
+    cmd = cmd .. " " .. extraArgs
+  end
+  send(cmd, false)
   return true
 end
 
@@ -2185,7 +2209,7 @@ function NebbieDash.isSpellNamePrefix(candidate)  -- pragma: allowlist secret
     if hit(spell) then return true end
   end
   for _, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
-    if entry and hit(entry.spell) then return true end
+    if entry and not entry.raw and hit(entry.spell) then return true end
   end
   local charName = NebbieDash.currentChar  -- pragma: allowlist secret
   if charName then
@@ -2229,22 +2253,23 @@ function NebbieDash.parseQuickCastArgument(argument)
   return argument, nil
 end
 
--- Se il primo token e' uno shortcut (es. min), espande a nome spell + resto bersaglio.
+-- Se il primo token e' uno shortcut (es. min / via), espande body + resto args.
+-- Terzo valore: true se shortcut grezzo (!comando).
 function NebbieDash.expandSpellShortcutArgument(argument)  -- pragma: allowlist secret
   argument = (argument or ""):match("^%s*(.-)%s*$") or ""
-  if argument == "" then return nil, nil end
+  if argument == "" then return nil, nil, false end
   local words = {}
   for w in argument:gmatch("%S+") do
     table.insert(words, w)
   end
-  if #words == 0 then return nil, nil end
+  if #words == 0 then return nil, nil, false end
   local entry = NebbieDash.spellShortcuts and NebbieDash.spellShortcuts[words[1]:lower()]  -- pragma: allowlist secret
-  if not entry or not entry.spell then return nil, nil end
-  local target = nil
+  if not entry or not entry.spell then return nil, nil, false end
+  local rest = nil
   if #words > 1 then
-    target = table.concat(words, " ", 2)
+    rest = table.concat(words, " ", 2)
   end
-  return entry.spell, target
+  return entry.spell, rest, entry.raw and true or false  -- pragma: allowlist secret
 end
 
 function NebbieDash.cmdQuickCast(prefix, argument, target)
@@ -2256,10 +2281,15 @@ function NebbieDash.cmdQuickCast(prefix, argument, target)
     return
   end
   if not target then
-    local expSpell, expTarget = NebbieDash.expandSpellShortcutArgument(argument)  -- pragma: allowlist secret
+    local expSpell, expRest, expRaw = NebbieDash.expandSpellShortcutArgument(argument)  -- pragma: allowlist secret
     if expSpell then
+      if expRaw then  -- pragma: allowlist secret
+        -- Shortcut grezzo: ignora c/r/m, manda il comando cosi' com'e'.
+        NebbieDash.sendRawShortcutCommand(expSpell, expRest)  -- pragma: allowlist secret
+        return
+      end
       argument = expSpell
-      target = expTarget
+      target = expRest
     else
       local spellPart, targetPart = NebbieDash.parseQuickCastArgument(argument)  -- pragma: allowlist secret
       argument = spellPart
@@ -2273,6 +2303,10 @@ function NebbieDash.cmdSpellShortcut(shortcutKey, targetArg)
   local lk = (shortcutKey or ""):lower()
   local entry = NebbieDash.spellShortcuts[lk]
   if not entry then return end
+  if entry.raw then  -- pragma: allowlist secret
+    NebbieDash.sendRawShortcutCommand(entry.spell, targetArg)  -- pragma: allowlist secret
+    return
+  end
   NebbieDash.sendCastSpell(entry.spell, targetArg, nil)
 end
 
@@ -2318,13 +2352,12 @@ function NebbieDash.installSpellShortcutTriggers()
 end
 
 function NebbieDash.cmdListSpellAliases()
-  cecho("<cyan><b>Shortcut spell</b> — file: " .. NebbieDash.spellShortcutsPath() .. "\n")  -- pragma: allowlist secret
-  cecho("<grey>Uso: <yellow>min<grey> oppure <yellow>min bob<grey> "
-    .. "(equivalente a <yellow>c minor heal [bob]<grey>). "
-    .. "Vale anche <yellow>c min bob<grey>.\n")
+  cecho("<cyan><b>Shortcut</b> — file: " .. NebbieDash.spellShortcutsPath() .. "\n")  -- pragma: allowlist secret
+  cecho("<grey>Spell: <yellow>min bob<grey> = <yellow>c minor heal bob<grey>. "
+    .. "Grezzo: <yellow>via = !pray darkstar aiuto<grey> manda il comando cosi' com'e'.\n")
   local n = 0
   local keys = {}
-  for lk, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
+  for _, entry in pairs(NebbieDash.spellShortcuts or {}) do  -- pragma: allowlist secret
     n = n + 1
     keys[#keys + 1] = entry
   end
@@ -2332,16 +2365,20 @@ function NebbieDash.cmdListSpellAliases()
     return tostring(a.key):lower() < tostring(b.key):lower()
   end)
   for _, entry in ipairs(keys) do
-    cecho(string.format("<yellow>%-12s<white> -> %s\n", entry.key, entry.spell))
+    if entry.raw then  -- pragma: allowlist secret
+      cecho(string.format("<yellow>%-12s<white> -> <cyan>!%s\n", entry.key, entry.spell))
+    else
+      cecho(string.format("<yellow>%-12s<white> -> %s\n", entry.key, entry.spell))
+    end
   end
   if n == 0 then
-    cecho("<grey>(nessuno — aggiungi righe tipo 'min = minor heal' nel file)\n")
+    cecho("<grey>(nessuno — es. 'min = minor heal' oppure 'via = !pray darkstar aiuto')\n")
   end
   local name = NebbieDash.currentChar
   if name then
     local p = NebbieDash.getCastPrefixForCharacter(name)
     cecho("<grey>nclass per " .. name .. ": <yellow>" .. p ..
-      "<grey> (" .. NebbieDash.CAST_PREFIX[p] .. ")\n")
+      "<grey> (" .. NebbieDash.CAST_PREFIX[p] .. ") — solo shortcut spell, non i grezzi !\n")  -- pragma: allowlist secret
   end
 end
 
@@ -7782,8 +7819,8 @@ NebbieDash.HELP_TEXT = {
   { "c / r / m <spell> [bersaglio]", "Lancia spell (cast/recall/mind); default bersaglio = PG." },
   { "nclass <c|r|m>", "Prefisso lancio spell per il PG attivo." },
   { "nforgetspell <nome>", "Toglie una spell dall'elenco del PG attivo." },
-  { "nspellaliases", "Elenco shortcut spell (es. min bob -> cast 'minor heal' bob)." },
-  { "nspellaliasesreload", "Ricarica shortcut spell da ndashboard." },
+  { "nspellaliases", "Elenco shortcut (spell o !comando grezzo)." },
+  { "nspellaliasesreload", "Ricarica shortcut da ndashboard." },
   { "nspellwarn <n>", "Sotto quanti tick una spell attiva diventa rossa." },
 
   { section = "Equip e armi" },

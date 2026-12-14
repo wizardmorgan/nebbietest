@@ -1,5 +1,10 @@
 # CHANGELOG — nebbie-complete-dashboard-package
 
+## 1.16.58 — 2026-12-14
+
+- **Shortcut grezzi**: `via = !pray darkstar aiuto` manda il comando cosi'
+  com'e' (niente cast/apici). Argomenti extra si appendono (`via x`).
+
 ## 1.16.57 — 2026-12-14
 
 - **nspellaliases**: alias con bersaglio (`min bob`) usavano `%s` Lua invece di
